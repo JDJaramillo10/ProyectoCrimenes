@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8"/>
+<title>Mapa Interactivo</title>
+<link rel="stylesheet" href="assets/leaflet/leaflet.css"/>
+<script src="assets/leaflet/leaflet.js"></script>
+<style>
+  html, body, #map { height:100%; margin:0; padding:0; background:#c6e8f7; }
+  .legend {
+    position:absolute; top:10px; right:10px; z-index:1000;
+    background:#fff; border-radius:12px; padding:12px 14px;
+    box-shadow:0 4px 14px rgba(0,0,0,.15); font:14px/1.25 system-ui, Arial, sans-serif;
+    min-width:180px;
+  }
+  .legend h4 { margin:0 0 8px; font-size:14px }
+  .legend label { display:flex; align-items:center; gap:8px; margin:6px 0; justify-content:space-between }
+  .legend span.badge { min-width:40px; text-align:right; font-weight:700; }
+  .legend .name{flex:1; display:flex; gap:8px; align-items:center;}
+  .dot{width:10px;height:10px;border-radius:50%;}
+  .dot.sambo{background:#1e90ff}
+  .dot.norte{background:#28a745}
+  .dot.centro{background:#ffc107}
+  .dot.sur{background:#dc3545}
+</style>
+</head>
+<body>
+<div id="map"></div>
+
+<div class="legend">
+  <h4>Zonas</h4>
+  <label><span class="name"><input type="checkbox" data-layer="samborondon" checked><span class="dot sambo"></span>Samborondón</span><span id="count-samborondon" class="badge">0</span></label>
+  <label><span class="name"><input type="checkbox" data-layer="norte" checked><span class="dot norte"></span>Norte</span><span id="count-norte" class="badge">0</span></label>
+  <label><span class="name"><input type="checkbox" data-layer="centro" checked><span class="dot centro"></span>Centro</span><span id="count-centro" class="badge">0</span></label>
+  <label><span class="name"><input type="checkbox" data-layer="sur" checked><span class="dot sur"></span>Sur</span><span id="count-sur" class="badge">0</span></label>
+</div>
+
+<script>
+(function(){
+  // --- seguridad: si Leaflet no cargó, salimos ---
+  if (typeof L === 'undefined') {
+    alert('Leaflet no se pudo cargar (revisa assets/leaflet).');
+    window._mapReady = false;
+    return;
+  }
+
+  // 1) Inicializar mapa
+  var map = L.map('map', {zoomControl:true});
+
+  // 2) Capa base: intentamos OSM; si falla, seguimos sin tiles (puntos y polígonos igual se verán)
+  try {
+    var tiles = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19, attribution: '&copy; OpenStreetMap'
+    });
+    tiles.on('tileerror', function(){ console.log('tile error'); });
+    tiles.addTo(map);
+  } catch(e) {
+    console.log('No se pudo añadir tiles:', e);
+  }
+
+  // 3) Ajuste de vista y máscara
+  var bounds = JSON.parse('[[-2.287571898471782, -80.02106901105898], [-2.0425078822219263, -79.81791478896805]]');
+  map.fitBounds(bounds);
+
+  var mask = JSON.parse('{"type": "FeatureCollection", "features": [{"type": "Feature", "properties": {}, "geometry": {"type": "Polygon", "coordinates": [[[-180.0, -90.0], [-180.0, 90.0], [180.0, 90.0], [180.0, -90.0], [-180.0, -90.0]], [[-80.01689558249578, -2.135109656828064], [-79.99889656635584, -2.153944427291222], [-79.98412581389691, -2.169168199987567], [-79.9698282446518, -2.189470274387247], [-79.96261301948029, -2.203383477544932], [-79.95713257799686, -2.223276255682549], [-79.93720112365732, -2.2362972616649017], [-79.9261805476489, -2.2471593362813422], [-79.92692959923741, -2.262127536085373], [-79.91363372219648, -2.2804481463209925], [-79.89761941681547, -2.287571898471782], [-79.87620745813355, -2.2839527184272868], [-79.87304076687552, -2.2819143271791944], [-79.8746073390632, -2.2711605788717293], [-79.86684364425517, -2.259784454024114], [-79.87512080749109, -2.2485517524354606], [-79.88610877291862, -2.22555558896687], [-79.88428446772633, -2.207506437349977], [-79.88080195691201, -2.19436495645877], [-79.87232892412261, -2.180104734854126], [-79.87539950578122, -2.1602012930546692], [-79.87069383878256, -2.1570934552441656], [-79.8586240583622, -2.161990151019282], [-79.85426619372114, -2.151990506773572], [-79.85385204309989, -2.140665978898582], [-79.86147528062165, -2.1198193729784123], [-79.85192405215783, -2.1152470752942207], [-79.85315788807499, -2.1040420441360084], [-79.85474083777508, -2.093713011696252], [-79.85125035945492, -2.079188489831182], [-79.83477113598316, -2.0801062604000577], [-79.82510908071512, -2.0797169452050497], [-79.81791478896805, -2.06902025418502], [-79.83177332060836, -2.0492825998039166], [-79.84107296477629, -2.0425078822219263], [-79.85522946733455, -2.0476158737022416], [-79.865935633402, -2.0588399664655412], [-79.87408176960807, -2.0606492502127196], [-79.88993727374347, -2.0666782884277666], [-79.89357304849293, -2.065310517764047], [-79.90034645393342, -2.0615610071118624], [-79.91300319073581, -2.0630229446016273], [-79.93307570386936, -2.067764587338658], [-79.9534829639482, -2.0693287345637543], [-79.9694269207118, -2.073755217628431], [-79.99354660376947, -2.0833918402967555], [-80.02106901105898, -2.114461699255557], [-80.01689558249578, -2.135109656828064]]]}}]}');
+  L.geoJSON(mask, { style:{fillColor:'#c6e8f7', color:'#c6e8f7', fillOpacity:1.0, weight:0}}).addTo(map);
+
+  // 4) Zonas
+  function st(c){ return { color:c, weight:1, fillColor:c, fillOpacity:0.15 }; }
+  var layers = {
+    samborondon: L.geoJSON(JSON.parse('{"type": "Feature", "properties": {}, "geometry": {"coordinates": [[[-79.86590640644653, -2.159404090797267], [-79.85635128889318, -2.1472933110727723], [-79.85611570483297, -2.141036293462321], [-79.85746864600915, -2.134920526653204], [-79.86000969105042, -2.1289827668596075], [-79.86200866824967, -2.123379342740236], [-79.86419841011812, -2.120806902103908], [-79.8562299120896, -2.1169845567894896], [-79.85447891467955, -2.110417623526672], [-79.85559013240153, -2.104702996284985], [-79.85596041348018, -2.0923372508721343], [-79.85190095617543, -2.0793089783954173], [-79.8454840216132, -2.0790565292654293], [-79.8402342316236, -2.0806331050567337], [-79.83584304407653, -2.082300246764021], [-79.83077569596986, -2.081417598649267], [-79.82526417615192, -2.0792229143535224], [-79.81818915728714, -2.0693392812361253], [-79.83196390148424, -2.0499690315089083], [-79.84101765839692, -2.0426852602316643], [-79.85522850365307, -2.0483461205414244], [-79.86636740491235, -2.059095170301532], [-79.88660393229624, -2.065219294580615], [-79.88972138190626, -2.068397597470266], [-79.89204487582866, -2.0712482340384923], [-79.89094708122119, -2.0784594022878053], [-79.88978072040493, -2.0846045721950475], [-79.88834296153182, -2.088475922595677], [-79.88550971750284, -2.0931451694533223], [-79.88153252704927, -2.09798383442336], [-79.8786574680221, -2.105211294522121], [-79.87172668825428, -2.1170706658791687], [-79.87387105077653, -2.12401090747926], [-79.87453634806565, -2.1313616198386427], [-79.8733373934585, -2.138508914138029], [-79.87183545359593, -2.144183322526999], [-79.87139068617684, -2.149794397804442], [-79.86590640644653, -2.159404090797267]]], "type": "Polygon"}}'),  {style:st('#1e90ff')}).addTo(map),
+    norte:       L.geoJSON(JSON.parse('{"type": "Feature", "properties": {}, "geometry": {"coordinates": [[[-80.0212318794942, -2.114678448816349], [-80.01720908000574, -2.1349763233824035], [-79.98610648915174, -2.1668607746281623], [-79.97849414875593, -2.1781968700684757], [-79.8769886783677, -2.1485642771660167], [-79.88000876668741, -2.135882786720586], [-79.87879451307788, -2.1212742431782488], [-79.87977797679221, -2.1136598159815776], [-79.88778055690672, -2.098349195133153], [-79.89343441278028, -2.087896729764708], [-79.89474043376433, -2.079120035312897], [-79.89203672012043, -2.0667281532637105], [-79.90084909847921, -2.0611599685757653], [-79.93184498736846, -2.0677360558583047], [-79.95322310771425, -2.070226408204377], [-79.96855258166146, -2.0740843517460092], [-79.9928591439459, -2.0830585681279246], [-80.0212318794942, -2.114678448816349]]], "type": "Polygon"}}'),  {style:st('#28a745')}).addTo(map),
+    centro:      L.geoJSON(JSON.parse('{"type": "Feature", "properties": {}, "geometry": {"coordinates": [[[-79.96081499823265, -2.209950329228704], [-79.88439666689553, -2.2018163551132375], [-79.8721940667581, -2.180286241684655], [-79.8760884992834, -2.1608328082292303], [-79.87720189281794, -2.1482478130231897], [-79.97764831678971, -2.17808783447164], [-79.96883325121787, -2.1891451031195004], [-79.96081499823265, -2.209950329228704]]], "type": "Polygon"}}'), {style:st('#ffc107')}).addTo(map),
+    sur:         L.geoJSON(JSON.parse('{"type": "Feature", "properties": {}, "geometry": {"coordinates": [[[-79.87340188644872, -2.281353097862791], [-79.87503212867264, -2.2714134582702457], [-79.8668220709781, -2.2590033651934363], [-79.87575737143666, -2.248459709232506], [-79.88622423778295, -2.226072413422031], [-79.88229564640238, -2.2018277284414154], [-79.9606119286737, -2.2098691339012646], [-79.95738388967172, -2.2228672900496633], [-79.92584418305478, -2.247178119319585], [-79.92725876253346, -2.2642147406959054], [-79.91408212302683, -2.280915949068799], [-79.89784349358676, -2.287935286632205], [-79.87708525596564, -2.2839475822573974], [-79.87340188644872, -2.281353097862791]]], "type": "Polygon"}}'),    {style:st('#dc3545')}).addTo(map)
+  };
+  document.querySelectorAll('input[type=checkbox][data-layer]').forEach(cb=>{
+    cb.addEventListener('change', e=>{
+      var key = e.target.dataset.layer;
+      if(e.target.checked) layers[key].addTo(map); else map.removeLayer(layers[key]);
+    });
+  });
+
+  // 5) Capa de puntos y helpers
+  var pointsLayer = L.layerGroup().addTo(map);
+  function addOne(lat, lon, when, info){
+    var mk = L.circleMarker([lat, lon], {radius:6, weight:1, opacity:0.9, fillOpacity:0.9});
+    mk.bindPopup(
+      '<b>' + (info.type_of_crime||'crimen') + '</b><br/>' +
+      (info.name||'') + ' ' + (info.last_name||'') + '<br/>' +
+      'ID: ' + (info.id||'') + '<br/>' +
+      'Sector: ' + (info.sector||'') + '<br/>' +
+      'Fecha: ' + (when||'') + '<br/>' +
+      'Lat: ' + lat.toFixed(6) + ' Lon: ' + lon.toFixed(6)
+    );
+    mk.addTo(pointsLayer);
+    // auto-remover
+    setTimeout(function(){ pointsLayer.removeLayer(mk); }, 60000);
+  }
+
+  // 6) API global que Python invoca
+  window.addPointsBatch = function(batch){
+    // batch: [{lat, lon, ts, info:{...}}...]
+    if(!Array.isArray(batch) || !batch.length) return;
+    // dibujar lo antes posible para mantener fluidez
+    batch.forEach(function(ev){ addOne(ev.lat, ev.lon, ev.ts, ev.info||{}); });
+  };
+
+  window.updateCounts = function(counts){
+    function g(k){ return counts[k] || 0; }
+    var ids = {
+      'samborondon': 'count-samborondon',
+      'norte':       'count-norte',
+      'centro':      'count-centro',
+      'sur':         'count-sur'
+    };
+    Object.keys(ids).forEach(function(k){
+      var el = document.getElementById(ids[k]);
+      if(el) el.textContent = g(k);
+    });
+  };
+
+  window._mapReady = true;
+})();
+</script>
+</body>
+</html>

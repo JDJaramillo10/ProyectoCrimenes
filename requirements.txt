@@ -1,0 +1,6 @@
+numpy==1.26.4
+shapely==2.0.4
+libpysal==4.10.0
+pointpats==2.4.0
+kafka-python==2.0.2
+six==1.16.0
